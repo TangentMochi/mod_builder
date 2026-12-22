@@ -1,0 +1,69 @@
+name: Build Minecraft Mod
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        description: "gradle jdk version (MC 26.x: 25, 1.20.5〜1.21.x: 21, 1.18〜1.20.4: 17)"
+        type: string
+        default: "25"
+      gradle-tasks:
+        description: "execute gradle tasks"
+        type: string
+        default: build
+      working-directory:
+        description: "working directory"
+        type: string
+        default: "."
+      artifact-name:
+        description: "upload name"
+        type: string
+        default: mod-jars
+      retention-days:
+        description: "artifact days"
+        type: number
+        default: 0
+    outputs:
+      artifact-name:
+        description: "upload artifact name"
+        value: ${{ inputs.artifact-name }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Build
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GRADLE_TASKS: ${{ inputs.gradle-tasks }}
+        run: |
+          chmod +x ./gradlew
+          read -ra tasks <<< "$GRADLE_TASKS"
+          ./gradlew "${tasks[@]}" --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: |
+            ${{ inputs.working-directory }}/**/build/libs/*.jar
+            !${{ inputs.working-directory }}/**/build/libs/*-sources.jar
+            !${{ inputs.working-directory }}/**/build/libs/*-javadoc.jar
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}

@@ -1,0 +1,15 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: OWNER/mod_builder/.github/workflows/build-mod.yml@main
+    with:
+      java-version: "25"
